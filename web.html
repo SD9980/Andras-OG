@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Andras - Data Interrogator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons for a clean, modern look -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS Variables for Theme Management (Optimized for performance) --- */
+        :root {
+            /* Dark Theme Defaults - Professional Deep Look */
+            --primary-color: #4f46e5; /* Indigo 600 - Core accent */
+            --main-bg: #111827; /* Dark Slate Background */
+            --body-text-color: #e5e7eb; /* Light text */
+            --main-glass-bg: rgba(31, 41, 55, 0.75); /* Slate 800 - Main app glass */
+            --main-glass-border: rgba(75, 85, 99, 0.4); /* Subtle border */
+            --dark-glass-bg: rgba(55, 65, 81, 0.5); /* Slate 700 - Chat area background */
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --text-muted: #9ca3af; /* Gray 400 */
+        }
+
+        /* Light Theme Overrides - Crisp and Clean */
+        body.light-mode {
+            --primary-color: #4338ca; /* Indigo 700 */
+            --main-bg: #f9fafb; /* Light Gray Background */
+            --body-text-color: #374151; /* Dark text */
+            --main-glass-bg: rgba(255, 255, 255, 0.95);
+            --main-glass-border: rgba(209, 213, 219, 1);
+            --dark-glass-bg: rgba(243, 244, 246, 0.9); /* Light chat area background */
+            --shadow-color: rgba(0, 0, 0, 0.15);
+            --text-muted: #6b7280; /* Gray 500 */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--main-bg); 
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px; 
+            color: var(--body-text-color); 
+            /* Optimize: Only transition properties that change with theme */
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* --- Refined Glassmorphism Styles --- */
+        .glass {
+            background-color: var(--main-glass-bg);
+            border: 1px solid var(--main-glass-border);
+            box-shadow: 0 6px 20px 0 var(--shadow-color); /* Moderate shadow */
+            backdrop-filter: blur(8px); /* Reduced blur for performance */
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 20px;
+            /* Optimize: Targeted transition for glass elements */
+            transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .glass-dark {
+            background-color: var(--dark-glass-bg);
+            border: 1px solid var(--main-glass-border);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            border-radius: 16px;
+            /* Optimize: Targeted transition for background elements */
+            transition: background-color 0.4s ease, border-color 0.4s ease;
+        }
+
+        /* Light Mode Styling Fixes (Ensuring text/icon contrast) */
+        .light-mode .text-indigo-400 { color: var(--primary-color); }
+        .light-mode .text-gray-400 { color: var(--text-muted); }
+        .light-mode .text-gray-300 { color: #4b5563; } 
+        .light-mode .text-white { color: var(--body-text-color); }
+        .light-mode .border-gray-700\/30 { border-color: rgba(0, 0, 0, 0.1); }
+        .light-mode .bg-white\/5 { background-color: rgba(0, 0, 0, 0.05); }
+
+
+        .ui-container {
+            max-width: 1400px;
+            width: 100%;
+            height: 90vh; /* Slightly smaller height for a tighter feel */
+            overflow: hidden;
+        }
+        .chat-area {
+            height: 60vh;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        @media (min-width: 768px) { 
+            .chat-area {
+                height: calc(100% - 200px); 
+            }
+        }
+
+        /* Custom scrollbar */
+        .chat-area::-webkit-scrollbar { width: 6px; }
+        .chat-area::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color); 
+            border-radius: 3px;
+        }
+        .chat-area::-webkit-scrollbar-track { background-color: transparent; }
+        
+        /* AI Processing Flow Card Styles (Focus on Transform for smoothness) */
+        .flow-card {
+            /* Only animate transform, background, and box-shadow for performance */
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), background-color 0.3s, border-color 0.3s, box-shadow 0.3s; 
+            background-color: var(--dark-glass-bg); 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .flow-active {
+            box-shadow: 0 5px 15px 0 rgba(79, 70, 229, 0.5); /* Subtle primary color glow */
+            border-color: var(--primary-color);
+            transform: scale(1.02) translateY(-2px); /* GPU-friendly lift animation */
+            background-color: rgba(79, 70, 229, 0.15); /* Transparent primary color background */
+        }
+        .flow-complete {
+            background-color: rgba(16, 185, 129, 0.15); /* Transparent green */
+            color: #a7f3d0; 
+            border-color: #10b981; 
+        }
+        
+        /* Button transition optimization */
+        .action-button {
+            transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+        }
+        .action-button:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="dark-mode">
+
+    <div id="app" class="ui-container glass flex md:flex-row flex-col">
+        <!-- Left Sidebar (Navigation) -->
+        <aside class="hidden md:flex w-24 glass-dark flex-col items-center py-6 border-r border-main-glass-border transition-colors duration-400">
+            <div class="mb-10 text-indigo-400 font-extrabold text-2xl tracking-widest transition-colors duration-400">ANDRAS</div>
+            <nav class="flex flex-col space-y-4 w-full px-2">
+                
+                <!-- New Chat Button - Primary Action -->
+                <button class="w-full p-3 bg-indigo-600 rounded-xl text-white shadow-xl hover:bg-indigo-700 action-button flex justify-center" onclick="startNewChat()">
+                    <i data-lucide="plus" class="w-6 h-6"></i>
+                </button>
+
+                <!-- History Button - Subtle Hover -->
+                <button class="w-full p-3 text-gray-400 rounded-xl hover:bg-white/10 hover:text-indigo-400 action-button flex justify-center">
+                    <i data-lucide="archive" class="w-6 h-6"></i>
+                </button>
+                
+                <!-- Reporting Button -->
+                <button class="w-full p-3 text-gray-400 rounded-xl hover:bg-white/10 hover:text-indigo-400 action-button flex justify-center">
+                    <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+                </button>
+
+                 <!-- Theme Toggle -->
+                <button class="w-full p-3 text-gray-400 rounded-xl hover:bg-white/10 hover:text-indigo-400 action-button flex justify-center" onclick="toggleTheme()" id="theme-button-desktop">
+                    <i data-lucide="sun-moon" class="w-6 h-6"></i>
+                </button>
+            </nav>
+            <div class="mt-auto w-full px-2">
+                <!-- Logout Button - Subtle Hover -->
+                <button class="w-full p-3 text-gray-400 rounded-xl hover:bg-red-500/20 hover:text-red-400 action-button flex justify-center">
+                    <i data-lucide="log-out" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-5 md:p-8 flex flex-col">
+            <!-- Header -->
+            <header class="flex justify-between items-center pb-4 border-b border-gray-700/30 mb-4 transition-colors duration-400">
+                <h1 class="text-2xl md:text-3xl font-light flex items-center tracking-tight">
+                    <span class="font-bold text-indigo-400">ANDRAS</span>
+                    <span class="text-gray-400 ml-3 text-sm font-normal">/ Data Interrogator Console</span>
+                </h1>
+                <div class="flex items-center space-x-3">
+                    <!-- Theme Toggle (Mobile/Tablet Only) -->
+                    <button class="md:hidden p-2 rounded-xl text-gray-400 hover:bg-white/10 hover:text-indigo-400 action-button" onclick="toggleTheme()" id="theme-button-mobile">
+                        <i data-lucide="sun-moon" class="w-5 h-5"></i>
+                    </button>
+
+                    <span id="user-id-display" class="text-xs text-gray-400 bg-white/5 px-3 py-1 rounded-full border border-indigo-500/30 transition-colors duration-400">User ID: N/A</span>
+                    <div class="w-9 h-9 bg-indigo-600/70 rounded-full flex items-center justify-center text-white font-medium text-sm shadow-md">AD</div>
+                </div>
+            </header>
+
+            <!-- AI Process Flow Visualization (Cleaned up) -->
+            <section class="mt-2 mb-6">
+                <h2 class="text-sm font-semibold text-gray-300 mb-2 transition-colors duration-400">Execution Pipeline</h2>
+                <div class="flex space-x-3 overflow-x-auto pb-2">
+                    <!-- Flow Cards -->
+                    <div id="flow-intent" class="flow-card min-w-[160px] md:min-w-[200px] p-3 rounded-xl flex items-center space-x-3">
+                        <i data-lucide="target" class="w-5 h-5 text-indigo-400 transition-colors duration-400"></i>
+                        <div>
+                            <p class="text-xs text-indigo-400 transition-colors duration-400">STAGE 01</p>
+                            <p class="font-semibold text-sm text-gray-200 transition-colors duration-400">Intent Mapping</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-gray-600 transition-colors duration-400"><i data-lucide="chevron-right" class="w-4 h-4"></i></div>
+                    
+                    <div id="flow-knowledge" class="flow-card min-w-[160px] md:min-w-[200px] p-3 rounded-xl flex items-center space-x-3">
+                        <i data-lucide="database" class="w-5 h-5 text-gray-500 transition-colors duration-400"></i>
+                        <div>
+                            <p class="text-xs text-gray-500 transition-colors duration-400">STAGE 02</p>
+                            <p class="font-semibold text-sm text-gray-300 transition-colors duration-400">Data Retrieval</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-gray-600 transition-colors duration-400"><i data-lucide="chevron-right" class="w-4 h-4"></i></div>
+
+                    <div id="flow-synthesis" class="flow-card min-w-[160px] md:min-w-[200px] p-3 rounded-xl flex items-center space-x-3">
+                        <i data-lucide="cpu" class="w-5 h-5 text-gray-500 transition-colors duration-400"></i>
+                        <div>
+                            <p class="text-xs text-gray-500 transition-colors duration-400">STAGE 03</p>
+                            <p class="font-semibold text-sm text-gray-300 transition-colors duration-400">Output Synthesis</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-gray-600 transition-colors duration-400"><i data-lucide="chevron-right" class="w-4 h-4"></i></div>
+
+                    <div id="flow-complete" class="flow-card min-w-[160px] md:min-w-[200px] p-3 rounded-xl flex items-center space-x-3">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-gray-500 transition-colors duration-400"></i>
+                        <div>
+                            <p class="text-xs text-gray-500 transition-colors duration-400">STAGE 04</p>
+                            <p class="font-semibold text-sm text-gray-300 transition-colors duration-400">Task Complete</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat Window (Glass Dark) -->
+            <div id="chat-window" class="chat-area glass-dark p-4 md:p-6 rounded-xl flex flex-col space-y-4 md:space-y-6 mb-4 md:mb-6 shadow-inner">
+                <!-- Content will be injected here -->
+            </div>
+
+            <!-- Input Section -->
+            <div class="flex-shrink-0 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                <!-- Input Field (Glass Dark) -->
+                <div class="flex-1 relative">
+                    <input type="text" id="chat-input" placeholder="Enter your data query..."
+                           class="w-full h-14 md:h-16 pl-4 pr-16 md:pl-6 md:pr-20 glass-dark text-white rounded-xl text-base md:text-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 transition duration-300 shadow-xl placeholder-gray-500"
+                           onkeypress="if(event.key === 'Enter') sendMessage()">
+                    <button class="absolute right-3 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-indigo-600 rounded-lg text-white hover:bg-indigo-700 action-button shadow-lg" onclick="sendMessage()">
+                        <i data-lucide="send" class="w-5 h-5 md:w-6 md:h-6"></i>
+                    </button>
+                </div>
+                <!-- Mini Context Card -->
+                <div class="w-full md:w-72 p-4 glass-dark rounded-xl shadow-lg border border-indigo-400/30 transition-colors duration-400">
+                    <h3 class="text-sm font-semibold text-indigo-400 flex items-center mb-1 transition-colors duration-400">
+                        <i data-lucide="folder-open" class="w-4 h-4 mr-2"></i> Active Context
+                    </h3>
+                    <p class="text-xs text-gray-400 transition-colors duration-400">
+                        <span class="font-medium text-white">Project Chimera [Q3]</span>, <span class="font-medium text-white">Global Index Feed</span>.
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Global variables for the app state
+        const chatWindow = document.getElementById('chat-window');
+        const chatInput = document.getElementById('chat-input');
+        const flowSteps = {
+            intent: document.getElementById('flow-intent'),
+            knowledge: document.getElementById('flow-knowledge'),
+            synthesis: document.getElementById('flow-synthesis'),
+            complete: document.getElementById('flow-complete')
+        };
+        const allSteps = [flowSteps.intent, flowSteps.knowledge, flowSteps.synthesis, flowSteps.complete];
+
+        // --- Theme Functions ---
+
+        function toggleTheme() {
+            const body = document.body;
+            const isLightMode = body.classList.toggle('light-mode');
+            const themeName = isLightMode ? 'light' : 'dark';
+            localStorage.setItem('theme', themeName);
+            // Re-run the flow activation to ensure colors are set correctly after a theme change
+            if (flowSteps.intent.classList.contains('flow-active')) {
+                activateStep(flowSteps.intent); // Re-apply active styles
+            } else if (flowSteps.complete.classList.contains('flow-complete')) {
+                 completeStep(flowSteps.complete); // Re-apply complete styles
+            }
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const body = document.body;
+            
+            if (savedTheme === 'light') {
+                body.classList.add('light-mode');
+            } else {
+                body.classList.remove('light-mode');
+            }
+        }
+
+
+        // --- Utility Functions ---
+
+        function generateUserId() {
+            // Placeholder for a real user ID
+            return 'DTX-' + Math.random().toString(36).substring(2, 9).toUpperCase();
+        }
+
+        function runSimulatedAIFlow() {
+            // Reset all non-active steps to the default styling
+            allSteps.forEach(step => {
+                step.classList.remove('flow-active', 'flow-complete');
+                step.querySelector('i').classList.remove('text-indigo-400', 'text-green-400');
+                step.querySelector('i').classList.add('text-gray-500');
+                step.querySelectorAll('p').forEach(p => {
+                    p.classList.remove('text-indigo-400', 'text-green-200');
+                    p.classList.add('text-gray-500');
+                });
+            });
+
+            const stepsDuration = 700; // Slower, smoother transition duration
+
+            // 1. Intent Analysis is already active
+            
+            // 2. Knowledge Retrieval
+            setTimeout(() => {
+                completeStep(flowSteps.intent);
+                activateStep(flowSteps.knowledge);
+            }, stepsDuration);
+
+            // 3. Response Synthesis
+            setTimeout(() => {
+                completeStep(flowSteps.knowledge);
+                activateStep(flowSteps.synthesis);
+            }, stepsDuration * 2);
+            
+            // 4. Output Complete
+            setTimeout(() => {
+                completeStep(flowSteps.synthesis);
+                activateStep(flowSteps.complete); // Activate complete step temporarily
+            }, stepsDuration * 3);
+            
+            // Final step: ensure the complete state is set correctly
+            setTimeout(() => {
+                completeStep(flowSteps.complete);
+            }, stepsDuration * 4);
+        }
+
+        function activateStep(stepElement) {
+            // Adds the GPU-friendly 'flow-active' transform and glow
+            stepElement.classList.add('flow-active');
+            
+            // Update colors based on current theme (Tailwind classes will adapt)
+            stepElement.querySelector('i').classList.replace('text-gray-500', 'text-indigo-400');
+            stepElement.querySelector('.font-semibold').classList.replace('text-gray-300', 'text-gray-200'); 
+            stepElement.querySelector('.text-xs').classList.replace('text-gray-500', 'text-indigo-400');
+        }
+
+        function completeStep(stepElement) {
+            // Sets the final 'flow-complete' state
+            stepElement.classList.remove('flow-active');
+            stepElement.classList.add('flow-complete');
+            
+            // Set success colors
+            stepElement.querySelector('i').classList.remove('text-indigo-400', 'text-gray-500');
+            stepElement.querySelector('i').classList.add('text-green-400');
+            stepElement.querySelector('.font-semibold').classList.remove('text-indigo-400', 'text-gray-300', 'text-gray-200');
+            stepElement.querySelector('.font-semibold').classList.add('text-green-200');
+            stepElement.querySelector('.text-xs').classList.remove('text-indigo-400', 'text-gray-500');
+            stepElement.querySelector('.text-xs').classList.add('text-green-400');
+        }
+
+        // --- Chat Functions ---
+
+        function createMessageElement(text, isUser) {
+            const div = document.createElement('div');
+            const innerDiv = document.createElement('div');
+            
+            // Base styles and GPU-friendly transition for colors/shadow
+            innerDiv.classList.add('max-w-full', 'md:max-w-3xl', 'p-3', 'md:p-4', 'rounded-xl', 'shadow-md', 'text-sm', 'md:text-base', 'transition-colors', 'duration-400');
+
+            if (isUser) {
+                div.classList.add('flex', 'justify-end');
+                // User message style: Professional primary bubble
+                innerDiv.classList.add('bg-indigo-600/90', 'text-white', 'rounded-br-none', 'border-r-4', 'border-indigo-400');
+                innerDiv.innerHTML = text;
+            } else {
+                div.classList.add('flex', 'justify-start');
+                // AI message style: Subtle background, light border
+                innerDiv.classList.add('bg-white/5', 'text-white', 'rounded-bl-none', 'border-l-4', 'border-indigo-400');
+                innerDiv.innerHTML = `<span class="font-bold text-indigo-400">ANDRAS:</span> ${text}`;
+            }
+
+            div.appendChild(innerDiv);
+            return div;
+        }
+
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message === '') return;
+
+            // 1. Display User Message
+            const userMsg = createMessageElement(message, true);
+            chatWindow.appendChild(userMsg);
+
+            // 2. Clear input and scroll to bottom
+            chatInput.value = '';
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            // 3. Start the AI processing visualization
+            activateStep(flowSteps.intent);
+            runSimulatedAIFlow();
+            
+            // 4. Simulate AI typing/thinking phase
+            const thinkingMsg = createMessageElement('<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Processing data...', false);
+            chatWindow.appendChild(thinkingMsg);
+            lucide.createIcons(); // Ensure the loader icon is rendered
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+
+            // 5. Simulate AI Response after a delay
+            setTimeout(() => {
+                // Remove the thinking message
+                chatWindow.removeChild(thinkingMsg);
+
+                // Get a placeholder response
+                const aiResponseText = getPlaceholderResponse(message);
+                const aiMsg = createMessageElement(aiResponseText, false);
+                chatWindow.appendChild(aiMsg);
+
+                // Scroll to the new message
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            }, 4000); // 4 second delay
+        }
+
+        function getPlaceholderResponse(query) {
+            const lowerQuery = query.toLowerCase();
+            if (lowerQuery.includes('performance') || lowerQuery.includes('metrics')) {
+                return "The core metrics for Q4 show a **+1.8% efficiency gain** in parallel processing units. This surge is directly attributable to the recent firmware upgrade. Further granular data is available upon request.";
+            } else if (lowerQuery.includes('anomaly')) {
+                return "Anomaly confirmed. A $1.2M variance was logged in the 'Infrastructure Maintenance' ledger on 2024-09-15. Initiating **Level 3 Audit** to isolate the root cause. Await detailed report.";
+            } else if (lowerQuery.includes('risk')) {
+                return "Current systemic risk is assessed as **Moderate-Low**. The most probable event is a supply chain bottleneck (P=0.25). Recommending a preemptive inventory allocation adjustment of 15% to mitigate exposure.";
+            } else {
+                return `**QUERY RECEIVED:** ${query}. Data pipeline established. I am currently indexing external databases and generating an analytical summary. Estimated time to completion: 18 seconds.`;
+            }
+        }
+
+        function startNewChat() {
+            // Clear all chat content
+            chatWindow.innerHTML = ``;
+            
+            // Re-add the new session welcome message
+            const welcomeMsg = createMessageElement("Data streams initialized. I am ANDRAS, your dedicated analytical AI. Please submit your primary data interrogation request.", false);
+            chatWindow.appendChild(welcomeMsg);
+
+            // Reset and activate the first flow step
+            allSteps.forEach(step => step.classList.remove('flow-active', 'flow-complete'));
+            activateStep(flowSteps.intent);
+
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // --- Initialization ---
+
+        window.onload = function() {
+            loadTheme();
+            document.getElementById('user-id-display').textContent = 'User ID: ' + generateUserId();
+            startNewChat(); // Initialize with a welcome message and correct flow state
+        };
+
+    </script>
+
+</body>
+</html>

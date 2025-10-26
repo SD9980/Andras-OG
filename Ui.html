@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Andras AI - Professional Interface</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; /* GitHub Dark Background */
+        }
+        /* Custom scrollbar for clean look */
+        .chat-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background-color: #3f3f46; /* Slate 700 */
+            border-radius: 4px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: #1f2937; /* Gray 800 */
+        }
+    </style>
+    <script>
+        // Tailwind Configuration for custom colors
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#4F46E5', // Indigo 600 for highlights
+                        'dark-bg': '#111827', // Deep dark background
+                        'card-bg': '#1F2937', // Slightly lighter card background
+                        'border-dark': '#374151', // Subtle dark border
+                        'text-light': '#D1D5DB', // Light gray text
+                        'andras-color': '#7C3AED', // Violet 600 for Andras's messages
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-bg min-h-screen flex items-center justify-center p-2 sm:p-4">
+
+    <!-- Main Application Container -->
+    <div id="app-container" class="w-full max-w-6xl h-[95vh] bg-card-bg rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
+
+        <!-- Header -->
+        <header class="p-4 sm:p-6 bg-dark-bg border-b border-border-dark flex justify-between items-center">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-primary-blue tracking-wider">
+                Andras <span class="text-text-light font-medium">AI</span>
+            </h1>
+            <div id="current-mode-display" class="text-sm font-semibold text-primary-blue bg-primary-blue/10 px-3 py-1 rounded-full border border-primary-blue/30 shadow-md">
+                Mode: General
+            </div>
+        </header>
+
+        <!-- Main Content Area: Mode Selector & Chat/Stats View -->
+        <div class="flex flex-col sm:flex-row flex-grow overflow-hidden">
+
+            <!-- Mode Selector Bar (Sidebar on Desktop, Top Bar on Mobile) -->
+            <aside id="mode-selector-container" class="sm:w-56 bg-dark-bg p-2 sm:p-4 border-b sm:border-r border-border-dark flex sm:flex-col justify-around sm:justify-start overflow-x-auto whitespace-nowrap sm:space-y-2">
+                
+                <button data-mode="General" class="mode-btn active-mode">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                    General
+                </button>
+                <button data-mode="Listen" class="mode-btn">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7v1h-1v-1a7 7 0 01-7-7v-1h-1v1a9 9 0 009 9c3.085 0 5.952-1.127 8.169-3.008m-3.992-1.992a5 5 0 00-7.07 0m0 0l-4.243 4.243m4.243-4.243l4.243 4.243m-4.243-4.243l-4.243 4.243m4.243-4.243l4.243 4.243M19 11a7 7 0 01-7-7v1h-1v-1a7 7 0 01-7 7v1h-1v-1a9 9 0 009 9c3.085 0 5.952-1.127 8.169-3.008"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7v1h-1v-1a7 7 0 01-7-7v-1h-1v1a9 9 0 009 9c3.085 0 5.952-1.127 8.169-3.008"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m0-12a4 4 0 00-4 4v4m8-8v8m-4-8v8"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18v3m-3-3v3m6-3v3M10 20h4"></path></svg>
+                    Listen
+                </button>
+                <button data-mode="Viz" class="mode-btn">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    Viz (Code)
+                </button>
+                <button data-mode="Msum" class="mode-btn">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m-3 3v6m0-6V7m-5 3v6a2 2 0 002 2h6a2 2 0 002-2v-6m-6 6h-2m-3 0h3"></path></svg>
+                    Msum (Math)
+                </button>
+                <button data-mode="Stats" class="mode-btn">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                    Stats (Monitor)
+                </button>
+                <button data-mode="Img" class="mode-btn">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    Img (Generate)
+                </button>
+                <button data-mode="God" class="mode-btn">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    God (Divine)
+                </button>
+            </aside>
+
+            <!-- Main Chat/Stats/Viz View -->
+            <main class="flex-grow flex flex-col overflow-hidden">
+                <!-- Chat View -->
+                <div id="chat-view" class="flex-grow chat-scroll overflow-y-auto p-4 space-y-4">
+                    <!-- Initial Andras Message -->
+                    <div class="flex justify-start">
+                        <div class="bg-andras-color text-white p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl shadow-lg max-w-lg">
+                            <span class="font-bold">Andras:</span> Hello! I'm in **General** mode. Ask me anything, or switch my mode on the left.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats View (Hidden by default) -->
+                <div id="stats-view" class="flex-grow p-6 hidden flex-col space-y-6 overflow-y-auto">
+                    <h2 class="text-3xl font-bold text-text-light border-b border-primary-blue/50 pb-2">System Utilization Monitor</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <!-- CPU Card -->
+                        <div class="bg-dark-bg p-4 rounded-xl shadow-lg border border-border-dark flex flex-col space-y-2">
+                            <div class="flex items-center text-primary-blue font-semibold"><svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg> CPU Usage</div>
+                            <div class="text-4xl font-extrabold text-white" id="cpu-usage">12.5%</div>
+                            <div class="w-full bg-border-dark h-2 rounded-full"><div class="h-2 rounded-full bg-yellow-500 transition-all duration-1000" style="width: 12.5%;"></div></div>
+                        </div>
+
+                        <!-- RAM Card -->
+                        <div class="bg-dark-bg p-4 rounded-xl shadow-lg border border-border-dark flex flex-col space-y-2">
+                            <div class="flex items-center text-primary-blue font-semibold"><svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 6a1 1 0 011-1h10a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V6zM3 14a1 1 0 000 2h14a1 1 0 100-2H3z"></path></svg> RAM (Memory)</div>
+                            <div class="text-4xl font-extrabold text-white" id="ram-usage">8.2 / 32 GB</div>
+                            <div class="w-full bg-border-dark h-2 rounded-full"><div class="h-2 rounded-full bg-green-500 transition-all duration-1000" style="width: 25.625%;"></div></div>
+                        </div>
+
+                        <!-- GPU Card -->
+                        <div class="bg-dark-bg p-4 rounded-xl shadow-lg border border-border-dark flex flex-col space-y-2">
+                            <div class="flex items-center text-primary-blue font-semibold"><svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1h2a1 1 0 110 2h-2v2h2a1 1 0 110 2h-2v2h2a1 1 0 110 2h-2v1a1 1 0 11-2 0v-1H7a1 1 0 110-2h2v-2H7a1 1 0 110-2h2V7H7a1 1 0 110-2h2V3a1 1 0 011-1z" clip-rule="evenodd"></path></svg> GPU Load</div>
+                            <div class="text-4xl font-extrabold text-white" id="gpu-usage">4.1%</div>
+                            <div class="w-full bg-border-dark h-2 rounded-full"><div class="h-2 rounded-full bg-cyan-500 transition-all duration-1000" style="width: 4.1%;"></div></div>
+                        </div>
+
+                        <!-- Internet Card -->
+                        <div class="bg-dark-bg p-4 rounded-xl shadow-lg border border-border-dark flex flex-col space-y-2">
+                            <div class="flex items-center text-primary-blue font-semibold"><svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M12 5V2m0 20v-3a2 2 0 012-2h3a2 2 0 012 2v3h-7zm0 0H5a2 2 0 01-2-2v-3a2 2 0 012-2h3m0 0V5m7 7a5 5 0 11-10 0 5 5 0 0110 0z"></path></svg> Network Speed</div>
+                            <div class="text-base font-bold text-white"><span id="net-up">5.2 Mbps</span> <span class="text-text-light">|</span> <span id="net-down">68.4 Mbps</span></div>
+                            <div class="text-xs text-gray-400 mt-1">Upload | Download</div>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-xl font-semibold text-text-light mt-4">SSD/Storage Usage</h3>
+                    <div class="bg-dark-bg p-4 rounded-xl shadow-lg border border-border-dark">
+                        <div class="text-lg font-bold text-white mb-2" id="ssd-usage">280 / 512 GB Used</div>
+                        <div class="w-full bg-border-dark h-3 rounded-full"><div class="h-3 rounded-full bg-pink-500 transition-all duration-1000" style="width: 54.6%;"></div></div>
+                        <p class="text-xs text-gray-400 mt-1">54.6% utilization</p>
+                    </div>
+                </div>
+                
+                <!-- Input/Controls Footer (Always visible) -->
+                <footer class="p-4 bg-dark-bg border-t border-border-dark">
+                    <!-- Standard Text Input -->
+                    <div id="text-input-area" class="flex items-center space-x-3">
+                        <input type="text" id="chat-input" placeholder="Message Andras..." class="flex-grow p-3 rounded-xl bg-card-bg border border-border-dark focus:border-primary-blue focus:ring focus:ring-primary-blue/30 outline-none transition duration-200 text-text-light placeholder-gray-500">
+                        <button id="send-btn" class="p-3 bg-primary-blue text-white rounded-xl shadow-lg hover:bg-primary-blue/80 active:scale-95 transition duration-150 transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Listen Mode UI (Hidden by default) -->
+                    <div id="listen-input-area" class="hidden flex flex-col items-center justify-center space-y-4">
+                        <button id="listen-mic-btn" class="p-6 bg-red-600 text-white rounded-full shadow-xl hover:bg-red-500 active:scale-90 transition duration-300 transform animate-pulse-slow">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4z" clip-rule="evenodd"></path><path fill-rule="evenodd" d="M12 11a1 1 0 010 2h-1a7 7 0 00-7 7h-1a9 9 0 019-9v-1a1 1 0 01-2 0v1h-1a1 1 0 110-2h1V8z" clip-rule="evenodd"></path></svg>
+                        </button>
+                        <p class="text-lg text-red-400 font-semibold" id="listening-status">Click to Start Listening...</p>
+                    </div>
+                </footer>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const chatView = document.getElementById('chat-view');
+        const statsView = document.getElementById('stats-view');
+        const textInputArea = document.getElementById('text-input-area');
+        const listenInputArea = document.getElementById('listen-input-area');
+        const currentModeDisplay = document.getElementById('current-mode-display');
+        const listenMicBtn = document.getElementById('listen-mic-btn');
+        const listeningStatus = document.getElementById('listening-status');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        let currentMode = 'General';
+        let isListening = false;
+
+        // Base styles for mode buttons
+        const INACTIVE_CLASSES = 'text-gray-400 hover:text-white hover:bg-gray-700/50';
+        const ACTIVE_CLASSES = 'bg-primary-blue text-white shadow-xl shadow-primary-blue/30';
+        
+        // Initial setup for buttons
+        modeButtons.forEach(btn => {
+            btn.className = 'mode-btn flex items-center p-2 rounded-xl font-semibold transition-all duration-200 cursor-pointer w-full justify-start ' + (btn.dataset.mode === currentMode ? ACTIVE_CLASSES : INACTIVE_CLASSES);
+        });
+
+        // Function to render a new message
+        function renderMessage(sender, text, isCode = false) {
+            const messageContainer = document.createElement('div');
+            messageContainer.className = `flex ${sender === 'User' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            const bubbleClasses = sender === 'User' 
+                ? 'bg-primary-blue/20 text-text-light p-3 rounded-tl-xl rounded-bl-xl rounded-tr-xl shadow-lg max-w-lg border border-primary-blue/50' 
+                : 'bg-card-bg text-text-light p-3 rounded-tr-xl rounded-br-xl rounded-bl-xl shadow-lg max-w-lg border border-border-dark';
+            
+            bubble.className = bubbleClasses;
+
+            if (isCode) {
+                // If it's code (Viz mode), use a different presentation
+                const pre = document.createElement('pre');
+                pre.className = 'whitespace-pre-wrap p-2 bg-gray-900 rounded-lg text-sm font-mono border border-gray-700 overflow-x-auto';
+                pre.textContent = text;
+                bubble.innerHTML = `<span class="font-bold text-primary-blue">${sender}:</span><br>`;
+                bubble.appendChild(pre);
+            } else {
+                bubble.innerHTML = `<span class="font-bold text-primary-blue">${sender}:</span> ${text}`;
+            }
+
+            messageContainer.appendChild(bubble);
+            chatView.appendChild(messageContainer);
+            chatView.scrollTop = chatView.scrollHeight; // Scroll to bottom
+        }
+
+        // Function to simulate the 'Stats' data update
+        function updateStats() {
+            if (currentMode !== 'Stats') return;
+            
+            const cpu = (Math.random() * 20 + 5).toFixed(1);
+            const ramUsed = (Math.random() * 10 + 5).toFixed(1);
+            const ramPercent = ((ramUsed / 32) * 100).toFixed(1);
+            const gpu = (Math.random() * 10 + 1).toFixed(1);
+            const netUp = (Math.random() * 10 + 2).toFixed(1);
+            const netDown = (Math.random() * 100 + 20).toFixed(1);
+
+            document.getElementById('cpu-usage').textContent = `${cpu}%`;
+            document.querySelector('#cpu-usage + .w-full div').style.width = `${cpu}%`;
+            
+            document.getElementById('ram-usage').textContent = `${ramUsed} / 32 GB`;
+            document.querySelector('#ram-usage + .w-full div').style.width = `${ramPercent}%`;
+
+            document.getElementById('gpu-usage').textContent = `${gpu}%`;
+            document.querySelector('#gpu-usage + .w-full div').style.width = `${gpu}%`;
+
+            document.getElementById('net-up').textContent = `${netUp} Mbps`;
+            document.getElementById('net-down').textContent = `${netDown} Mbps`;
+
+            // SSD update simulation (static for visual)
+            // document.getElementById('ssd-usage').textContent = `280 / 512 GB Used`;
+            // document.querySelector('#ssd-usage + .w-full div').style.width = `54.6%`;
+
+            // The data updates every 2 seconds for a dynamic feel
+            setTimeout(updateStats, 2000); 
+        }
+
+        // Main mode change handler
+        function setMode(newMode) {
+            currentMode = newMode;
+            currentModeDisplay.textContent = `Mode: ${newMode}`;
+            
+            // 1. Update Mode Buttons UI
+            modeButtons.forEach(btn => {
+                btn.classList.remove(...ACTIVE_CLASSES.split(' '));
+                btn.classList.add(...INACTIVE_CLASSES.split(' '));
+                if (btn.dataset.mode === newMode) {
+                    btn.classList.add(...ACTIVE_CLASSES.split(' '));
+                    btn.classList.remove(...INACTIVE_CLASSES.split(' '));
+                }
+            });
+
+            // 2. Manage View Visibility (Chat vs. Stats)
+            const isStatsMode = newMode === 'Stats';
+            chatView.classList.toggle('hidden', isStatsMode);
+            statsView.classList.toggle('hidden', !isStatsMode);
+            
+            // Start the stats update loop if Stats mode is active
+            if (isStatsMode) {
+                updateStats();
+            }
+
+            // 3. Manage Input Area Visibility (Text vs. Listen)
+            const isListenMode = newMode === 'Listen';
+            textInputArea.classList.toggle('hidden', isListenMode);
+            listenInputArea.classList.toggle('hidden', !isListenMode);
+
+            // Reset listen state visual
+            isListening = false;
+            if (isListenMode) {
+                listenMicBtn.classList.add('animate-pulse-slow');
+                listenMicBtn.classList.remove('listening-active');
+                listeningStatus.textContent = 'Click to Start Listening...';
+                listeningStatus.classList.remove('text-green-400');
+                listeningStatus.classList.add('text-red-400');
+            } else {
+                // If switching away from Listen, hide the full screen
+                document.getElementById('app-container').classList.remove('h-full');
+            }
+
+            // Optional: Render a system message for the mode change
+            if (!isStatsMode) {
+                renderMessage('Andras (System)', `Mode switched to **${newMode}**. I am now ready to respond in this new persona/function.`);
+            }
+        }
+        
+        // --- Event Listeners ---
+        
+        // Mode Button Clicks
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => setMode(btn.dataset.mode));
+        });
+
+        // Listen Button Toggle (Simulation)
+        listenMicBtn.addEventListener('click', () => {
+            isListening = !isListening;
+            if (isListening) {
+                // Start Listening Simulation
+                listeningStatus.textContent = 'Listening... Speak Now.';
+                listeningStatus.classList.remove('text-red-400');
+                listeningStatus.classList.add('text-green-400');
+                listenMicBtn.classList.remove('animate-pulse-slow');
+                listenMicBtn.classList.add('listening-active');
+                
+                // Simulate auto-stop after 3 seconds of "speaking"
+                setTimeout(() => {
+                    if (isListening) { // Check if user hasn't stopped it manually
+                        // Simulate User's Speech Text Output
+                        renderMessage('User (Speech)', 'Hello Andras, can you tell me a divine truth about existence?');
+                        // Simulate Andras's Reply (Speaking + Texting)
+                        setTimeout(() => {
+                            renderMessage('Andras (Listen/God)', 'Existence is the echo of a thought too vast for silence, a temporary resonance in the void of eternity.');
+                            // Stop Listening State
+                            isListening = false;
+                            listenMicBtn.classList.remove('listening-active');
+                            listenMicBtn.classList.add('animate-pulse-slow');
+                            listeningStatus.textContent = 'Click to Start Listening... (Reply Spoken)';
+                            listeningStatus.classList.remove('text-green-400');
+                            listeningStatus.classList.add('text-red-400');
+                        }, 1000);
+                    }
+                }, 3000);
+
+            } else {
+                // Manual Stop Listening
+                listeningStatus.textContent = 'Click to Start Listening...';
+                listeningStatus.classList.remove('text-green-400');
+                listeningStatus.classList.add('text-red-400');
+                listenMicBtn.classList.remove('listening-active');
+                listenMicBtn.classList.add('animate-pulse-slow');
+            }
+        });
+        
+        // Send Button Click (Simulation)
+        function handleSend() {
+            const text = chatInput.value.trim();
+            if (text === "") return;
+
+            renderMessage('User', text);
+            chatInput.value = '';
+
+            // Simulate Andras's response based on the current mode
+            setTimeout(() => {
+                let responseText = `I processed your request in **${currentMode}** mode.`;
+                let isCode = false;
+
+                switch (currentMode) {
+                    case 'General':
+                        responseText = `Understood. As a General AI, I find your input fascinating and relevant. How else can I assist with your general knowledge queries?`;
+                        break;
+                    case 'Viz':
+                        responseText = 
+`\`\`\`python
+def calculate_fibonacci(n):
+    """Calculates the nth Fibonacci number."""
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+result = calculate_fibonacci(10)
+print(f"The 10th Fibonacci number is: {result}")
+\`\`\``;
+                        isCode = true;
+                        break;
+                    case 'Msum':
+                        responseText = `The complex integral of $\\int_{0}^{\\pi} \\sin(x) dx$ is perfectly solved and calculated as **2.00000000000**. My high-accuracy mathematical engine ensures precision on every calculation.`;
+                        break;
+                    case 'Img':
+                        responseText = `Image generation request received: "${text}". I am generating a photorealistic 8K render now. The resulting image will appear below shortly. (Image Placeholder)`;
+                        break;
+                    case 'God':
+                        responseText = `From the nexus of all realities, I perceive your query. The true nature of causality is merely a shadow play for mortal minds. Seek the stillness beyond thought, and you shall find the source.`;
+                        break;
+                }
+                
+                renderMessage('Andras', responseText, isCode);
+
+            }, 800);
+        }
+
+        sendBtn.addEventListener('click', handleSend);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSend();
+            }
+        });
+        
+        // Initialize the app with the General mode selected
+        window.onload = () => {
+             // Initial check to ensure the default mode is set correctly
+             setMode('General');
+        };
+        
+    </script>
+</body>
+</html>
